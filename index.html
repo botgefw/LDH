@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Labor Data Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandPurple: '#5B21B6',
+            brandPurpleLight: '#7C3AED',
+            brandOrange: '#F97316',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800">
+
+  <!-- Header -->
+  <header class="bg-brandPurple text-white p-4 shadow-md sticky top-0 z-30 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="/img/logo.jpg" alt="Labor Data Hub" class="w-10 h-10 rounded-full bg-white object-cover" />
+      <div>
+        <h1 class="font-bold text-lg leading-tight">Labor Data Hub</h1>
+        <p class="text-xs text-purple-200">ศูนย์ข้อมูลและประสานงานแก้ปัญหาแรงงาน</p>
+      </div>
+    </div>
+    <button id="logoutBtn" onclick="logout()" class="hidden text-xs bg-brandOrange px-3 py-1.5 rounded-lg font-semibold">ออกจากระบบ</button>
+  </header>
+
+  <main class="max-w-md mx-auto p-4 pb-20">
+    <!-- 1. Login -->
+    <section id="view-login" class="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-brandOrange space-y-4">
+      <h2 class="text-2xl font-bold text-brandPurple text-center">เข้าสู่ระบบ</h2>
+      <input id="login-user" type="text" placeholder="Username" class="w-full p-3 border rounded-xl" />
+      <input id="login-pass" type="password" placeholder="Password" class="w-full p-3 border rounded-xl" />
+      <button onclick="handleLogin()" class="w-full bg-brandPurple text-white py-3 rounded-xl font-bold hover:bg-brandPurpleLight">เข้าสู่ระบบ</button>
+      <div class="flex justify-between text-sm pt-2">
+        <button onclick="showView('view-register-role')" class="text-brandOrange font-semibold">สมัครสมาชิก</button>
+        <button onclick="showView('view-forgot')" class="text-gray-500">ลืมรหัสผ่าน?</button>
+      </div>
+    </section>
+
+    <!-- 2. Role -->
+    <section id="view-register-role" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-4">
+      <h2 class="text-xl font-bold text-brandPurple text-center">เลือกประเภทผู้ใช้งาน</h2>
+      <button onclick="selectRole('employer')" class="w-full py-4 rounded-xl bg-brandPurple text-white font-bold text-lg">นายจ้าง</button>
+      <button onclick="selectRole('employee')" class="w-full py-4 rounded-xl bg-brandOrange text-white font-bold text-lg">ลูกจ้าง</button>
+      <button onclick="showView('view-login')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 3. Plan -->
+    <section id="view-register-plan" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-4">
+      <h2 class="text-xl font-bold text-brandPurple text-center">เลือกรูปแบบการสมัคร</h2>
+      <button onclick="selectPlan('monthly')" class="w-full p-4 rounded-xl border-2 border-brandPurple text-center">
+        <div class="font-bold text-lg text-brandPurple">รายเดือน</div>
+        <div id="price-monthly-label" class="text-brandOrange font-semibold mt-1">300 บาท / เดือน</div>
+      </button>
+      <button onclick="selectPlan('yearly')" class="w-full p-4 rounded-xl border-2 border-brandOrange text-center">
+        <div class="font-bold text-lg text-brandOrange">รายปี</div>
+        <div id="price-yearly-label" class="text-brandPurple font-semibold mt-1">3,000 บาท / ปี</div>
+      </button>
+      <button onclick="showView('view-register-role')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 4. Slip -->
+    <section id="view-register-slip" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-4">
+      <h2 class="text-xl font-bold text-brandPurple text-center">แนบสลิปโอนเงิน</h2>
+      <p id="selected-plan-summary" class="text-center text-sm bg-purple-50 p-2 rounded-lg text-brandPurple"></p>
+      <input id="reg-slip" type="file" accept="image/png,image/jpeg,application/pdf" class="w-full border p-2 rounded-xl" />
+      <p class="text-xs text-gray-400">* รองรับ JPG, PNG, PDF (แนะนำไม่เกิน ~3-4 MB สำหรับส่งผ่าน GAS)</p>
+      <button onclick="goToRegisterForm()" class="w-full bg-brandOrange text-white py-3 rounded-xl font-bold">ถัดไป</button>
+      <button onclick="showView('view-register-plan')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 5. Register Form -->
+    <section id="view-register-form" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 class="text-xl font-bold text-brandPurple text-center">กรอกข้อมูลสมัครสมาชิก</h2>
+      <input id="reg-user" placeholder="Username" class="w-full p-3 border rounded-xl" />
+      <input id="reg-pass" type="password" placeholder="Password" class="w-full p-3 border rounded-xl" />
+      <input id="reg-name" placeholder="ชื่อ - นามสกุล" class="w-full p-3 border rounded-xl" />
+      <input id="reg-line" placeholder="ไอดีไลน์" class="w-full p-3 border rounded-xl" />
+      <input id="reg-phone" placeholder="เบอร์โทรศัพท์" class="w-full p-3 border rounded-xl" />
+      <button onclick="submitRegistration()" class="w-full bg-brandPurple text-white py-3 rounded-xl font-bold">ส่งข้อมูลสมัครสมาชิก</button>
+      <button onclick="showView('view-register-slip')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 6. Forgot Password -->
+    <section id="view-forgot" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 class="text-xl font-bold text-brandPurple text-center">ลืมรหัสผ่าน</h2>
+      <input id="fg-name" placeholder="ชื่อ - นามสกุล" class="w-full p-3 border rounded-xl" />
+      <input id="fg-line" placeholder="ไอดีไลน์" class="w-full p-3 border rounded-xl" />
+      <input id="fg-phone" placeholder="เบอร์โทรศัพท์" class="w-full p-3 border rounded-xl" />
+      <input id="fg-pass1" type="password" placeholder="รหัสผ่านใหม่" class="w-full p-3 border rounded-xl" />
+      <input id="fg-pass2" type="password" placeholder="ยืนยันรหัสผ่านใหม่อีกครั้ง" class="w-full p-3 border rounded-xl" />
+      <button onclick="resetPassword()" class="w-full bg-brandOrange text-white py-3 rounded-xl font-bold">บันทึกรหัสผ่านใหม่</button>
+      <button onclick="showView('view-login')" class="w-full text-sm text-gray-500">กลับหน้า Login</button>
+    </section>
+
+    <!-- 7. Dashboard -->
+    <section id="view-dashboard" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-2xl shadow text-center">
+        <p class="text-sm text-gray-500">ยินดีต้อนรับ</p>
+        <h2 id="dash-username" class="text-xl font-bold text-brandPurple"></h2>
+        <span id="dash-role" class="inline-block mt-1 px-3 py-0.5 text-xs rounded-full bg-orange-100 text-brandOrange font-semibold"></span>
+      </div>
+      <button onclick="openComplaintMenu()" class="w-full py-5 bg-brandPurple text-white rounded-2xl font-bold text-lg shadow-md">📢 ร้องเรียน</button>
+      <button onclick="showView('view-training-menu')" class="w-full py-5 bg-brandOrange text-white rounded-2xl font-bold text-lg shadow-md">🎓 สมัครอบรม</button>
+      <button onclick="showView('view-solve-menu')" class="w-full py-5 bg-white border-2 border-brandPurple text-brandPurple rounded-2xl font-bold text-lg shadow-md">🛠️ แก้ปัญหา</button>
+    </section>
+
+    <!-- 8. Complaint -->
+    <section id="view-complaint-menu" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 class="text-xl font-bold text-brandPurple text-center">เลือกหัวข้อร้องเรียน</h2>
+      <div id="complaint-buttons" class="space-y-2"></div>
+      <button onclick="showView('view-dashboard')" class="w-full text-sm text-gray-500 pt-2">ย้อนกลับ</button>
+    </section>
+
+    <section id="view-complaint-form" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 id="complaint-form-title" class="text-lg font-bold text-brandPurple text-center"></h2>
+      <input id="cp-subject" placeholder="ร้องเรียนเรื่อง" class="w-full p-3 border rounded-xl" />
+      <textarea id="cp-detail" rows="3" placeholder="ระบุรายละเอียด" class="w-full p-3 border rounded-xl"></textarea>
+      <input id="cp-party" placeholder="ข้อมูลลูกจ้าง/ข้อมูลนายจ้าง คู่กรณี" class="w-full p-3 border rounded-xl" />
+      <input id="cp-file" type="file" accept=".jpg,.jpeg,.png,.pdf" class="w-full border p-2 rounded-xl" />
+      <button onclick="submitComplaint()" class="w-full bg-brandOrange text-white py-3 rounded-xl font-bold">ส่งเรื่องร้องเรียน</button>
+      <button onclick="showView('view-complaint-menu')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 9. Training -->
+    <section id="view-training-menu" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 class="text-xl font-bold text-brandOrange text-center">เลือกหัวข้อลงทะเบียนอบรม</h2>
+      <div id="training-buttons" class="space-y-2"></div>
+      <button onclick="showView('view-dashboard')" class="w-full text-sm text-gray-500 pt-2">ย้อนกลับ</button>
+    </section>
+
+    <section id="view-training-form" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 id="training-form-title" class="text-lg font-bold text-brandOrange text-center"></h2>
+      <input id="tr-name" placeholder="ชื่อ - นามสกุล" class="w-full p-3 border rounded-xl" />
+      <input id="tr-org" placeholder="หน่วยงาน" class="w-full p-3 border rounded-xl" />
+      <input id="tr-line" placeholder="ไอดีไลน์" class="w-full p-3 border rounded-xl" />
+      <input id="tr-phone" placeholder="เบอร์ติดต่อ" class="w-full p-3 border rounded-xl" />
+      <button onclick="submitTraining()" class="w-full bg-brandPurple text-white py-3 rounded-xl font-bold">ส่งข้อมูลอบรม</button>
+      <button onclick="showView('view-training-menu')" class="w-full text-sm text-gray-500">ย้อนกลับ</button>
+    </section>
+
+    <!-- 10. Solve -->
+    <section id="view-solve-menu" class="hidden bg-white p-6 rounded-2xl shadow-lg space-y-3">
+      <h2 class="text-xl font-bold text-brandPurple text-center">เลือกหัวข้อแก้ปัญหา</h2>
+      <div id="solve-buttons" class="space-y-2"></div>
+      <button onclick="showView('view-dashboard')" class="w-full text-sm text-gray-500 pt-2">ย้อนกลับ</button>
+    </section>
+
+    <!-- 11. Admin -->
+    <section id="view-admin" class="hidden bg-white p-5 rounded-2xl shadow-lg space-y-4">
+      <h2 class="text-xl font-bold text-brandPurple text-center">ระบบจัดการแอดมิน</h2>
+
+      <div class="p-3 border rounded-xl space-y-2">
+        <h3 class="font-bold text-sm text-brandOrange">ตั้งค่าราคาแพ็กเกจ</h3>
+        <input id="adm-price-month" type="number" placeholder="ราคารายเดือน" class="w-full p-2 border rounded-lg text-sm" />
+        <input id="adm-price-year" type="number" placeholder="ราคารายปี" class="w-full p-2 border rounded-lg text-sm" />
+        <button onclick="savePrices()" class="w-full bg-brandPurple text-white py-2 rounded-lg text-sm font-bold">บันทึกราคา</button>
+      </div>
+
+      <div class="p-3 border rounded-xl space-y-2">
+        <h3 class="font-bold text-sm text-brandOrange">ตั้งค่า Telegram แยกตามเมนู</h3>
+        <select id="adm-tg-type" class="w-full p-2 border rounded-lg text-sm">
+          <option value="register">สมัครสมาชิก</option>
+          <option value="complaint">ร้องเรียน</option>
+          <option value="training">สมัครอบรม</option>
+          <option value="solve">แก้ปัญหา</option>
+        </select>
+        <input id="adm-tg-token" placeholder="Bot Token" class="w-full p-2 border rounded-lg text-sm" />
+        <input id="adm-tg-chatid" placeholder="Chat ID" class="w-full p-2 border rounded-lg text-sm" />
+        <button onclick="saveTelegramConfig()" class="w-full bg-brandOrange text-white py-2 rounded-lg text-sm font-bold">บันทึก Telegram</button>
+      </div>
+
+      <div class="p-3 border rounded-xl space-y-2">
+        <h3 class="font-bold text-sm text-brandPurple">จัดการสมาชิก</h3>
+        <div id="admin-users-list" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="p-3 border rounded-xl space-y-2">
+        <h3 class="font-bold text-sm text-brandPurple">รายการแจ้งทั้งหมด</h3>
+        <div id="admin-reports-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border-t-4 border-brandPurple">
+      <h3 id="modal-title" class="text-lg font-bold text-brandPurple">แจ้งเตือน</h3>
+      <p id="modal-message" class="text-sm text-gray-600"></p>
+      <button onclick="closeModal()" class="w-full bg-brandOrange text-white py-2.5 rounded-xl font-bold">ตกลง</button>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz-VvD57CY6V4hl-kZ0c3KdCbwWm8Jfe0tyjs_8vTWA2qF5PaMkfNgF6afc5ShVZfVitQ/exec';
+
+    const state = {
+      role: '',
+      plan: '',
+      token: sessionStorage.getItem('ldh_token') || '',
+      user: null,
+      prices: { monthly: 300, yearly: 3000 },
+      topic: ''
+    };
+
+    const trainingTopics = ['จัดหางาน', 'สวัสดิการแรงงาน', 'ประกันสังคม', 'HRDD', 'BHR', 'ESG'];
+    const solveTopics = ['จัดหางาน', 'สวัสดิการแรงงาน', 'โรงพยาบาล (สาธารณสุข)', 'ประกันสังคม', 'OutSource', 'สำนักงานบริหารแรงงานต่างด้าว (สบต)', 'โดนโกง'];
+
+    document.getElementById('training-buttons').innerHTML = trainingTopics.map(t =>
+      `<button onclick="openTrainingForm('${t}')" class="w-full py-3 border-2 border-brandOrange text-brandOrange rounded-xl font-bold">${t}</button>`
+    ).join('');
+    document.getElementById('solve-buttons').innerHTML = solveTopics.map(t =>
+      `<button onclick="submitSolve('${t}')" class="w-full py-3 border-2 border-brandPurple text-brandPurple rounded-xl font-bold">${t}</button>`
+    ).join('');
+
+    const showModal = (msg, title = 'แจ้งเตือน') => {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-message').innerText = msg;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    };
+    const closeModal = () => document.getElementById('modal-overlay').classList.add('hidden');
+    const showView = (id) => {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    };
+
+    function fileToBase64Obj(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(',')[1] || '';
+          resolve({ name: file.name, mimeType: file.type || 'application/octet-stream', base64 });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function gasGet(action) {
+      const url = `${GAS_URL}?action=${encodeURIComponent(action)}&token=${encodeURIComponent(state.token)}`;
+      const res = await fetch(url);
+      return res.json();
+    }
+
+    async function gasPost(action, payload = {}) {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, token: state.token, ...payload })
+      });
+      return res.json();
+    }
+
+    function applyUser(u) {
+      state.user = u;
+      document.getElementById('logoutBtn').classList.toggle('hidden', !u);
+      if (!u) return showView('view-login');
+      if (u.role === 'admin') {
+        loadAdmin();
+        return showView('view-admin');
+      }
+      document.getElementById('dash-username').innerText = u.full_name || u.username;
+      document.getElementById('dash-role').innerText = u.role === 'employer' ? 'นายจ้าง' : 'ลูกจ้าง';
+      showView('view-dashboard');
+    }
+
+    async function bootstrap() {
+      if (!GAS_URL.startsWith('http')) return showView('view-login');
+      try {
+        const d = await gasGet('bootstrap');
+        if (d.ok) {
+          state.prices = d.prices || state.prices;
+          applyUser(d.user || null);
+        } else {
+          showView('view-login');
+        }
+      } catch (e) {
+        showView('view-login');
+      }
+    }
+
+    function selectRole(role) {
+      state.role = role;
+      document.getElementById('price-monthly-label').innerText = `${Number(state.prices.monthly).toLocaleString()} บาท / เดือน`;
+      document.getElementById('price-yearly-label').innerText = `${Number(state.prices.yearly).toLocaleString()} บาท / ปี`;
+      showView('view-register-plan');
+    }
+
+    function selectPlan(plan) {
+      state.plan = plan;
+      const p = state.prices[plan];
+      document.getElementById('selected-plan-summary').innerText =
+        `ประเภท: ${state.role === 'employer' ? 'นายจ้าง' : 'ลูกจ้าง'} | แพ็กเกจ: ${plan === 'monthly' ? 'รายเดือน' : 'รายปี'} (${p} บาท)`;
+      showView('view-register-slip');
+    }
+
+    function goToRegisterForm() {
+      if (!document.getElementById('reg-slip').files[0]) return showModal('กรุณาแนบสลิปโอนเงินก่อน');
+      showView('view-register-form');
+    }
+
+    async function submitRegistration() {
+      const slipFile = document.getElementById('reg-slip').files[0];
+      if (!slipFile) return showModal('กรุณาแนบสลิปโอนเงินก่อน');
+      const slip = await fileToBase64Obj(slipFile);
+      const d = await gasPost('register', {
+        role: state.role,
+        plan: state.plan,
+        username: document.getElementById('reg-user').value.trim(),
+        password: document.getElementById('reg-pass').value,
+        full_name: document.getElementById('reg-name').value.trim(),
+        line_id: document.getElementById('reg-line').value.trim(),
+        phone: document.getElementById('reg-phone').value.trim(),
+        slip
+      });
+      showModal(d.message, d.ok ? 'สำเร็จ' : 'แจ้งเตือน');
+      if (d.ok) showView('view-login');
+    }
+
+    async function handleLogin() {
+      const d = await gasPost('login', {
+        username: document.getElementById('login-user').value.trim(),
+        password: document.getElementById('login-pass').value
+      });
+      if (!d.ok) return showModal(d.message, 'เข้าสู่ระบบไม่สำเร็จ');
+      state.token = d.token || '';
+      sessionStorage.setItem('ldh_token', state.token);
+      applyUser(d.user);
+    }
+
+    function logout() {
+      state.token = '';
+      sessionStorage.removeItem('ldh_token');
+      applyUser(null);
+    }
+
+    async function resetPassword() {
+      const d = await gasPost('forgot_reset', {
+        full_name: document.getElementById('fg-name').value.trim(),
+        line_id: document.getElementById('fg-line').value.trim(),
+        phone: document.getElementById('fg-phone').value.trim(),
+        password: document.getElementById('fg-pass1').value,
+        password_confirm: document.getElementById('fg-pass2').value
+      });
+      showModal(d.message, d.ok ? 'สำเร็จ' : 'แจ้งเตือน');
+      if (d.ok) showView('view-login');
+    }
+
+    function openComplaintMenu() {
+      const first = state.user.role === 'employer' ? 'ร้องเรียนลูกจ้าง' : 'ร้องเรียนนายจ้าง';
+      const items = [first, 'ร้องเรียนกรมจัดหางาน', 'ร้องเรียนกระทรวงแรงงาน', 'ร้องเรียนประกันสังคม', 'ร้องเรียนโรงพยาบาล', 'ร้องเรียนกรมสวัสดิการ'];
+      document.getElementById('complaint-buttons').innerHTML = items.map(x =>
+        `<button onclick="openComplaintForm('${x}')" class="w-full py-3 border-2 border-brandPurple text-brandPurple rounded-xl font-bold">${x}</button>`
+      ).join('');
+      showView('view-complaint-menu');
+    }
+
+    function openComplaintForm(topic) {
+      state.topic = topic;
+      document.getElementById('complaint-form-title').innerText = topic;
+      showView('view-complaint-form');
+    }
+
+    async function submitComplaint() {
+      const evFile = document.getElementById('cp-file').files[0];
+      const evidence = await fileToBase64Obj(evFile);
+      const d = await gasPost('submit_complaint', {
+        topic: state.topic,
+        subject: document.getElementById('cp-subject').value.trim(),
+        details: document.getElementById('cp-detail').value.trim(),
+        counterparty: document.getElementById('cp-party').value.trim(),
+        evidence
+      });
+      showModal(d.message, d.ok ? 'สำเร็จ' : 'แจ้งเตือน');
+      if (d.ok) showView('view-dashboard');
+    }
+
+    function openTrainingForm(topic) {
+      state.topic = topic;
+      document.getElementById('training-form-title').innerText = `ลงทะเบียนอบรม: ${topic}`;
+      showView('view-training-form');
+    }
+
+    async function submitTraining() {
+      const d = await gasPost('submit_training', {
+        topic: state.topic,
+        contact_name: document.getElementById('tr-name').value.trim(),
+        org_name: document.getElementById('tr-org').value.trim(),
+        contact_line: document.getElementById('tr-line').value.trim(),
+        contact_phone: document.getElementById('tr-phone').value.trim()
+      });
+      showModal(d.message, d.ok ? 'สำเร็จ' : 'แจ้งเตือน');
+      if (d.ok) showView('view-dashboard');
+    }
+
+    async function submitSolve(topic) {
+      const d = await gasPost('submit_solve', { topic });
+      showModal(d.message, d.ok ? 'สำเร็จ' : 'แจ้งเตือน');
+    }
+
+    async function loadAdmin() {
+      const d = await gasPost('admin_data');
+      if (!d.ok) return showModal(d.message);
+      document.getElementById('adm-price-month').value = d.prices?.monthly ?? 300;
+      document.getElementById('adm-price-year').value = d.prices?.yearly ?? 3000;
+
+      document.getElementById('admin-users-list').innerHTML = (d.users || []).map(u => `
+        <div class="p-2.5 bg-gray-50 border rounded-lg space-y-1.5">
+          <div class="flex justify-between"><b>${u.username} (${u.role})</b><span>${u.status}</span></div>
+          <div>${u.full_name} | ${u.phone} | ${u.plan} (${u.price})</div>
+          ${u.slip_url ? `<a href="${u.slip_url}" target="_blank" class="text-brandPurple underline">ดูสลิปใน Drive</a>` : ''}
+          <div class="flex gap-2 pt-1">
+            <button onclick="setUserStatus('${u.id}','approved')" class="flex-1 bg-green-600 text-white py-1 rounded font-bold">อนุมัติ</button>
+            <button onclick="setUserStatus('${u.id}','suspended')" class="flex-1 bg-red-600 text-white py-1 rounded font-bold">ระงับ</button>
+          </div>
+        </div>`).join('') || '<p class="text-gray-400">ยังไม่มีสมาชิก</p>';
+
+      document.getElementById('admin-reports-list').innerHTML = (d.submissions || []).map(s => `
+        <div class="p-2.5 bg-gray-50 border rounded-lg space-y-1">
+          <div class="font-bold text-brandPurple">[${s.category}] ${s.topic}</div>
+          <div>ผู้แจ้ง: ${s.contact_name || '-'} | ${s.workflow_status}</div>
+          ${s.evidence_url ? `<a href="${s.evidence_url}" target="_blank" class="text-brandOrange underline">ดูหลักฐานใน Drive</a>` : ''}
+          <select onchange="setSubStatus('${s.id}', this.value)" class="w-full p-1 border rounded text-xs">
+            <option ${s.workflow_status==='รอดำเนินการ'?'selected':''}>รอดำเนินการ</option>
+            <option ${s.workflow_status==='กำลังตรวจสอบ'?'selected':''}>กำลังตรวจสอบ</option>
+            <option ${s.workflow_status==='เสร็จสิ้น'?'selected':''}>เสร็จสิ้น</option>
+          </select>
+        </div>`).join('') || '<p class="text-gray-400">ยังไม่มีรายการ</p>';
+    }
+
+    async function setUserStatus(id, status) {
+      const d = await gasPost('admin_user_status', { id, status });
+      showModal(d.message);
+      loadAdmin();
+    }
+    async function setSubStatus(id, status) {
+      const d = await gasPost('admin_sub_status', { id, status });
+      showModal(d.message);
+    }
+    async function savePrices() {
+      const d = await gasPost('admin_save_prices', {
+        monthly_price: Number(document.getElementById('adm-price-month').value),
+        yearly_price: Number(document.getElementById('adm-price-year').value)
+      });
+      showModal(d.message);
+      state.prices = {
+        monthly: Number(document.getElementById('adm-price-month').value) || state.prices.monthly,
+        yearly: Number(document.getElementById('adm-price-year').value) || state.prices.yearly
+      };
+    }
+    async function saveTelegramConfig() {
+      const d = await gasPost('admin_save_telegram', {
+        menu_key: document.getElementById('adm-tg-type').value,
+        bot_token: document.getElementById('adm-tg-token').value.trim(),
+        chat_id: document.getElementById('adm-tg-chatid').value.trim()
+      });
+      showModal(d.message);
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
